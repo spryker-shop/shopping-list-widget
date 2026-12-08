@@ -27,7 +27,7 @@ class ShoppingListWidgetFactory extends AbstractFactory
 {
     public function createShoppingListFromCartFormDataProvider(): ShoppingListFromCartFormDataProvider
     {
-        return new ShoppingListFromCartFormDataProvider($this->getShoppingListClient());
+        return new ShoppingListFromCartFormDataProvider($this->getShoppingListClient(), $this->getShoppingListSessionClient());
     }
 
     public function getShoppingListFromCartForm(?int $idQuote): FormInterface

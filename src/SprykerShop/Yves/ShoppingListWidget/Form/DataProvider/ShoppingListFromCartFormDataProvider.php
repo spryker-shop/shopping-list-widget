@@ -7,10 +7,12 @@
 
 namespace SprykerShop\Yves\ShoppingListWidget\Form\DataProvider;
 
+use Generated\Shared\Transfer\ShoppingListCollectionTransfer;
 use Generated\Shared\Transfer\ShoppingListFromCartRequestTransfer;
 use Generated\Shared\Transfer\ShoppingListTransfer;
 use Spryker\Yves\Kernel\PermissionAwareTrait;
 use SprykerShop\Yves\ShoppingListWidget\Dependency\Client\ShoppingListWidgetToShoppingListClientInterface;
+use SprykerShop\Yves\ShoppingListWidget\Dependency\Client\ShoppingListWidgetToShoppingListSessionClientInterface;
 use SprykerShop\Yves\ShoppingListWidget\Form\ShoppingListFromCartForm;
 
 class ShoppingListFromCartFormDataProvider
@@ -27,9 +29,14 @@ class ShoppingListFromCartFormDataProvider
      */
     protected $shoppingListClient;
 
-    public function __construct(ShoppingListWidgetToShoppingListClientInterface $shoppingListClient)
-    {
+    protected ?ShoppingListWidgetToShoppingListSessionClientInterface $shoppingListSessionClient = null;
+
+    public function __construct(
+        ShoppingListWidgetToShoppingListClientInterface $shoppingListClient,
+        ?ShoppingListWidgetToShoppingListSessionClientInterface $shoppingListSessionClient = null
+    ) {
         $this->shoppingListClient = $shoppingListClient;
+        $this->shoppingListSessionClient = $shoppingListSessionClient;
     }
 
     public function getData(?int $idQuote): ShoppingListFromCartRequestTransfer
@@ -56,7 +63,7 @@ class ShoppingListFromCartFormDataProvider
     protected function getShoppingListCollection(): array
     {
         $shoppingListCollection = [];
-        $shoppingListTransferCollection = $this->shoppingListClient->getCustomerShoppingListCollection()->getShoppingLists();
+        $shoppingListTransferCollection = $this->getCustomerShoppingListCollection()->getShoppingLists();
 
         $shoppingListCollection[static::GLOSSARY_KEY_CART_ADD_TO_SHOPPING_LIST_FORM_ADD_NEW] = '';
         foreach ($shoppingListTransferCollection as $shoppingListTransfer) {
@@ -66,6 +73,15 @@ class ShoppingListFromCartFormDataProvider
         }
 
         return $shoppingListCollection;
+    }
+
+    protected function getCustomerShoppingListCollection(): ShoppingListCollectionTransfer
+    {
+        if ($this->shoppingListSessionClient === null) {
+            return $this->shoppingListClient->getCustomerShoppingListCollection();
+        }
+
+        return $this->shoppingListSessionClient->getCustomerShoppingListCollection();
     }
 
     protected function generateShoppingListName(ShoppingListTransfer $shoppingListTransfer): string
